@@ -340,8 +340,13 @@
   /* When placing over a wasteful card, show a bright glow + overwrite badge */
   .slot.placeable.overwrite {
     background: transparent;
-    box-shadow: 0 0 0 4px var(--green), 0 0 30px rgba(47, 143, 62, 0.5);
+    box-shadow: 0 0 0 4px var(--green), 0 0 30px rgba(47, 143, 62, 0.6);
     position: relative;
+    animation: overwrite-pulse 0.8s ease-in-out infinite !important;
+  }
+  @keyframes overwrite-pulse {
+    0%, 100% { box-shadow: 0 0 0 4px var(--green), 0 0 20px rgba(47, 143, 62, 0.5); }
+    50% { box-shadow: 0 0 0 6px var(--green-deep), 0 0 35px rgba(47, 143, 62, 0.8); }
   }
   .slot.placeable.overwrite::after {
     content: "💪 Cover it!";
@@ -1550,13 +1555,16 @@ function renderGame() {
     if (state.drawn.kind === 'green' || state.drawn.kind === 'champion') {
       const placeable = findPlaceableSlots(me, state.drawn);
       if (placeable.length > 0) {
+        const targetSlot = placeable[0];
+        const isOverwrite = me.tableau[targetSlot] && me.tableau[targetSlot].kind === 'waste';
         const placeBtn = document.createElement('button');
         placeBtn.className = 'btn';
-        placeBtn.textContent = '⬇ Place on your board';
-        placeBtn.onclick = () => { /* slot click handles placement */ };
-        placeBtn.disabled = true;
-        // Instead of a button, instruct via highlight
-        drawnPrompt.innerHTML += '<br><span style="font-size: 14px; color: var(--green-deep);">Click a glowing slot below to place it</span>';
+        placeBtn.textContent = isOverwrite ? '💪 Cover the wasteful card!' : '⬇ Place on your board';
+        placeBtn.onclick = () => placeCard(targetSlot);
+        cardActions.appendChild(placeBtn);
+        drawnPrompt.innerHTML += '<br><span style="font-size: 14px; color: var(--green-deep);">'
+          + (isOverwrite ? 'You can cover the wasteful card in stage ' + (targetSlot+1) + '!' : 'Click the green button or the glowing slot below.')
+          + '</span>';
       } else {
         drawnPrompt.innerHTML += '<br><span style="font-size: 14px; color: var(--red);">No slot for this card — discard it.</span>';
       }
